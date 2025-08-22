@@ -1,6 +1,6 @@
 import express from 'express';
 import { body, query, param } from 'express-validator';
-import { successResponse, errorResponse, getPagination, getPaginationMeta } from '../utils/helpers.js';
+import { successResponse, errorResponse, getPagination, getPaginationMeta } from '../../utils/helpers.js';
 import { handleValidationErrors } from '../middleware/validation.js';
 import { authenticateToken } from '../middleware/auth.js';
 
@@ -40,7 +40,7 @@ router.get('/',
 
       // 상품 정보도 함께 조회하기 위해 임시 상품 데이터 가져오기
       // 실제 프로젝트에서는 JOIN 쿼리나 populate 사용
-      const products = require('./products'); // 임시로 products 모듈에서 데이터 가져오기
+      const products = require('./products.js'); // 임시로 products 모듈에서 데이터 가져오기
       
       // 찜하기 아이템에 상품 정보 추가
       const wishlistWithProducts = userWishlist.map(item => {

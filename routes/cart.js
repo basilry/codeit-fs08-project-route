@@ -1,6 +1,6 @@
 import express from 'express';
 import { body, query, param } from 'express-validator';
-import { successResponse, errorResponse } from '../utils/helpers.js';
+import { successResponse, errorResponse } from '../../utils/helpers.js';
 import { handleValidationErrors } from '../middleware/validation.js';
 import { authenticateToken } from '../middleware/auth.js';
 

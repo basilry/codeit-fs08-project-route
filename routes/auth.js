@@ -35,9 +35,71 @@ const loginValidation = [
 ];
 
 /**
- * @route   POST /api/auth/signup
- * @desc    사용자 회원가입
- * @access  Public
+ * @swagger
+ * /api/auth/signup:
+ *   post:
+ *     tags: [인증]
+ *     summary: 회원가입
+ *     description: 새로운 사용자 계정을 생성합니다.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *               - name
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: 사용자 이메일 (로그인 ID)
+ *                 example: user@example.com
+ *               password:
+ *                 type: string
+ *                 minLength: 6
+ *                 description: 비밀번호 (최소 6자)
+ *                 example: password123
+ *               name:
+ *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 50
+ *                 description: 사용자 이름
+ *                 example: 홍길동
+ *     responses:
+ *       201:
+ *         description: 회원가입 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/Success'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       $ref: '#/components/schemas/User'
+ *             example:
+ *               success: true
+ *               message: 회원가입이 완료되었습니다
+ *               data:
+ *                 id: 2
+ *                 email: user@example.com
+ *                 name: 홍길동
+ *                 role: user
+ *                 createdAt: "2025-08-22T00:16:42.487Z"
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       409:
+ *         description: 이메일 중복
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               success: false
+ *               error: 이미 존재하는 이메일입니다
  */
 router.post('/signup', signupValidation, handleValidationErrors, async (req, res) => {
   try {
@@ -76,9 +138,71 @@ router.post('/signup', signupValidation, handleValidationErrors, async (req, res
 });
 
 /**
- * @route   POST /api/auth/login
- * @desc    사용자 로그인
- * @access  Public
+ * @swagger
+ * /api/auth/login:
+ *   post:
+ *     tags: [인증]
+ *     summary: 로그인
+ *     description: 이메일과 비밀번호로 로그인하여 JWT 토큰을 발급받습니다.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: 사용자 이메일
+ *                 example: admin@example.com
+ *               password:
+ *                 type: string
+ *                 description: 비밀번호
+ *                 example: admin123
+ *     responses:
+ *       200:
+ *         description: 로그인 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/Success'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         user:
+ *                           $ref: '#/components/schemas/User'
+ *                         token:
+ *                           type: string
+ *                           description: JWT 액세스 토큰
+ *                           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *             example:
+ *               success: true
+ *               message: 로그인이 완료되었습니다
+ *               data:
+ *                 user:
+ *                   id: 1
+ *                   email: admin@example.com
+ *                   name: 관리자
+ *                   role: admin
+ *                 token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         description: 로그인 실패
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               success: false
+ *               error: 이메일 또는 비밀번호가 올바르지 않습니다
  */
 router.post('/login', loginValidation, handleValidationErrors, async (req, res) => {
   try {

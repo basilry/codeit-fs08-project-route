@@ -18,11 +18,15 @@ dotenv.config();
 
 // 라우트 파일들을 import
 // 각 기능별로 분리된 라우트를 불러옵니다 (ES6 모듈에서는 확장자 .js 필수)
-import authRoutes from './routes/auth.js';         // 사용자 인증 관련 API (회원가입, 로그인, 프로필)
-import productRoutes from './routes/products.js';  // 상품 관련 API (상품 CRUD, 검색, 필터링)
-import commentRoutes from './routes/comments.js';  // 댓글 관련 API (댓글/대댓글 CRUD, 평점)
-import wishlistRoutes from './routes/wishlist.js'; // 찜하기 관련 API (찜하기 추가/제거, 목록 조회)
-import cartRoutes from './routes/cart.js';         // 장바구니 관련 API (장바구니 CRUD, 수량 관리)
+import authRoutes from './src/routes/auth.js';         // 사용자 인증 관련 API (회원가입, 로그인, 프로필)
+import productRoutes from './src/routes/products.js';  // 상품 관련 API (상품 CRUD, 검색, 필터링)
+import commentRoutes from './src/routes/comments.js';  // 댓글 관련 API (댓글/대댓글 CRUD, 평점)
+import wishlistRoutes from './src/routes/wishlist.js'; // 찜하기 관련 API (찜하기 추가/제거, 목록 조회)
+import cartRoutes from './src/routes/cart.js';         // 장바구니 관련 API (장바구니 CRUD, 수량 관리)
+
+// Swagger API 문서 설정
+import swaggerUi from 'swagger-ui-express';        // Swagger UI 미들웨어
+import { specs, swaggerUiOptions } from './src/config/swagger.js'; // Swagger 설정
 
 // Express 애플리케이션 인스턴스 생성
 const app = express();
@@ -78,6 +82,20 @@ app.use('/api/products', productRoutes); // 상품 관련 API 라우트 연결
 app.use('/api/comments', commentRoutes); // 댓글 관련 API 라우트 연결
 app.use('/api/wishlist', wishlistRoutes);// 찜하기 관련 API 라우트 연결
 app.use('/api/cart', cartRoutes);        // 장바구니 관련 API 라우트 연결
+
+/**
+ * Swagger API 문서 설정
+ * 
+ * /api-docs 경로에서 대화형 API 문서를 제공합니다.
+ * 개발자들이 API를 쉽게 테스트하고 이해할 수 있도록 도와줍니다.
+ * 
+ * 주요 기능:
+ * - 모든 API 엔드포인트 자동 문서화
+ * - 대화형 API 테스트 도구
+ * - 요청/응답 스키마 정의
+ * - JWT 토큰 인증 지원
+ */
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, swaggerUiOptions));
 
 /**
  * 헬스 체크 엔드포인트
@@ -143,7 +161,7 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`🚀 Server is running on port ${PORT}`);
   console.log(`📊 Health check: http://localhost:${PORT}/health`);
-  console.log(`📚 API Documentation: http://localhost:${PORT}/api`);
+  console.log(`📚 API Documentation: http://localhost:${PORT}/api-docs`);
   console.log(`🗄️  Database: PostgreSQL (codeit_route_test)`);
   console.log(`⚡ Environment: ${process.env.NODE_ENV || 'development'}`);
 });

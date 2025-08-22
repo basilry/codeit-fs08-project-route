@@ -1,6 +1,6 @@
 import express from 'express';
 import { body, query, param } from 'express-validator';
-import { successResponse, errorResponse, getPagination, getPaginationMeta } from '../utils/helpers.js';
+import { successResponse, errorResponse, getPagination, getPaginationMeta } from '../../utils/helpers.js';
 import { handleValidationErrors } from '../middleware/validation.js';
 import { authenticateToken, requireAdmin, requireOwnerOrAdmin } from '../middleware/auth.js';
 import prisma from '../lib/prisma.js';
@@ -39,9 +39,101 @@ const productValidation = [
 ];
 
 /**
- * @route   GET /api/products
- * @desc    물품 목록 조회 (페이지네이션, 검색, 필터링)
- * @access  Public
+ * @swagger
+ * /api/products:
+ *   get:
+ *     tags: [상품]
+ *     summary: 상품 목록 조회
+ *     description: 페이지네이션, 검색, 필터링이 지원되는 상품 목록을 조회합니다.
+ *     parameters:
+ *       - $ref: '#/components/parameters/PageQuery'
+ *       - $ref: '#/components/parameters/LimitQuery'
+ *       - name: search
+ *         in: query
+ *         description: 상품명 또는 설명에서 검색할 키워드
+ *         required: false
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *           example: 아이폰
+ *       - name: category
+ *         in: query
+ *         description: 상품 카테고리 필터
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [electronics, clothing, books, home, sports, etc]
+ *           example: electronics
+ *       - name: minPrice
+ *         in: query
+ *         description: 최소 가격 필터
+ *         required: false
+ *         schema:
+ *           type: number
+ *           minimum: 0
+ *           example: 100000
+ *       - name: maxPrice
+ *         in: query
+ *         description: 최대 가격 필터
+ *         required: false
+ *         schema:
+ *           type: number
+ *           minimum: 0
+ *           example: 2000000
+ *       - name: sortBy
+ *         in: query
+ *         description: 정렬 기준
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [name, price, createdAt]
+ *           default: createdAt
+ *       - name: sortOrder
+ *         in: query
+ *         description: 정렬 순서
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *     responses:
+ *       200:
+ *         description: 상품 목록 조회 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/Success'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         products:
+ *                           type: array
+ *                           items:
+ *                             $ref: '#/components/schemas/Product'
+ *                         meta:
+ *                           $ref: '#/components/schemas/PaginationMeta'
+ *             example:
+ *               success: true
+ *               message: 물품 목록 조회 완료
+ *               data:
+ *                 products:
+ *                   - id: 1
+ *                     name: 아이폰 14
+ *                     description: 최신 아이폰 14 모델입니다
+ *                     price: 1200000
+ *                     category: electronics
+ *                     stock: 50
+ *                     status: active
+ *                 meta:
+ *                   currentPage: 1
+ *                   totalPages: 1
+ *                   totalItems: 3
+ *                   itemsPerPage: 10
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
  */
 router.get('/', 
   [
@@ -147,9 +239,87 @@ router.get('/:id',
 );
 
 /**
- * @route   POST /api/products
- * @desc    새 물품 등록
- * @access  Private
+ * @swagger
+ * /api/products:
+ *   post:
+ *     tags: [상품]
+ *     summary: 상품 등록
+ *     description: 새로운 상품을 등록합니다. (로그인 필요)
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - description
+ *               - price
+ *               - category
+ *               - stock
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 100
+ *                 description: 상품명
+ *                 example: 갤럭시 S24
+ *               description:
+ *                 type: string
+ *                 maxLength: 1000
+ *                 description: 상품 설명
+ *                 example: 최신 갤럭시 스마트폰입니다.
+ *               price:
+ *                 type: number
+ *                 minimum: 0
+ *                 description: 상품 가격 (원)
+ *                 example: 1300000
+ *               category:
+ *                 type: string
+ *                 enum: [electronics, clothing, books, home, sports, etc]
+ *                 description: 상품 카테고리
+ *                 example: electronics
+ *               stock:
+ *                 type: integer
+ *                 minimum: 0
+ *                 description: 재고 수량
+ *                 example: 30
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: 상품 이미지 URL 목록
+ *                 example: ["galaxy-s24-1.jpg", "galaxy-s24-2.jpg"]
+ *     responses:
+ *       201:
+ *         description: 상품 등록 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/Success'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       $ref: '#/components/schemas/Product'
+ *             example:
+ *               success: true
+ *               message: 상품이 등록되었습니다
+ *               data:
+ *                 id: 4
+ *                 name: 갤럭시 S24
+ *                 description: 최신 갤럭시 스마트폰입니다.
+ *                 price: 1300000
+ *                 category: electronics
+ *                 stock: 30
+ *                 sellerId: 1
+ *                 status: active
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router.post('/', authenticateToken, productValidation, handleValidationErrors, (req, res) => {
   try {
