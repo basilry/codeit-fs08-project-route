@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 사용자 모델
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("user") // "user" | "admin"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 관계
+  products   Product[]
+  comments   Comment[]
+  wishlist   Wishlist[]
+  cartItems  CartItem[]
+
+  @@map("users")
+}
+
+// 상품 모델
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  price       Float
+  category    String
+  stock       Int
+  images      Json?    // JSON 배열로 이미지 URL 저장
+  status      String   @default("active") // "active" | "inactive" | "deleted"
+  sellerId    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 관계
+  seller    User         @relation(fields: [sellerId], references: [id])
+  comments  Comment[]
+  wishlist  Wishlist[]
+  cartItems CartItem[]
+
+  @@map("products")
+}
+
+// 댓글 모델
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  rating    Int?     // 1-5 평점 (대댓글은 null)
+  status    String   @default("active") // "active" | "deleted"
+  parentId  Int?     // 부모 댓글 ID (대댓글인 경우)
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 관계
+  user    User      @relation(fields: [userId], references: [id])
+  product Product   @relation(fields: [productId], references: [id])
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentReplies")
+
+  @@map("comments")
+}
+
+// 찜하기 모델
+model Wishlist {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+
+  // 관계
+  user    User    @relation(fields: [userId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  // 한 사용자가 같은 상품을 중복으로 찜할 수 없음
+  @@unique([userId, productId])
+  @@map("wishlist")
+}
+
+// 장바구니 모델
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  quantity  Int
+  addedAt   DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 관계
+  user    User    @relation(fields: [userId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  // 한 사용자가 같은 상품을 중복으로 장바구니에 담을 수 없음
+  @@unique([userId, productId])
+  @@map("cart_items")
+}
